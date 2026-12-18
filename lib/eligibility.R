@@ -815,7 +815,7 @@ add_mj_calculated_features <- function(p) {
         state == "CO",
         as.Date("2012-12-10"),
         # NOTE: default for control and WA is WA's legalization date
-        as.Date("2012-12-09")
+        as.Date("2012-12-06")
       ),
       is_before_legalization = date < legalization_date,
       is_treatment_state = state %in% c("WA", "CO"),
