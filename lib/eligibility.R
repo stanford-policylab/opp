@@ -1140,34 +1140,36 @@ remove_location_yrs_with_too_few_stops_per_race <- function(p, geo, min_stops) {
     return(add_decision(p, action, reason, result))
   }
   
-  race_names <- p@data %>% 
-    select(subject_race) %>% 
-    distinct() %>% 
-    mutate(subject_race = as.character(subject_race)) %>% 
-    pull(subject_race)
+  # NOTE: every race in the analysis (the factor levels set by
+  # filter_to_races) needs min_stops, including races with no stops at all
+  race_names <- levels(p@data$subject_race)
   
   location_yrs_removed <- p@data %>% 
     mutate(yr = year(date)) %>% 
-    count(!!geo_colq, yr, subject_race) %>% 
+    count(!!geo_colq, yr, subject_race, .drop = FALSE) %>% 
     spread(subject_race, n, fill = 0) %>%
     filter_at(
       vars(race_names),
-      all_vars(. < min_stops)
+      any_vars(. < min_stops)
     )
   details = list(eliminated = location_yrs_removed)
   
   n_before <- nrow(p@data)
+  # NOTE: match on location and year explicitly; the DST branch has no yr
+  # column, so a natural join matched on location alone
   p@data %<>%
-    inner_join(
+    mutate(yr = year(date)) %>% 
+    semi_join(
       p@data %>% 
         mutate(yr = year(date)) %>% 
-        count(!!geo_colq, yr, subject_race) %>% 
+        count(!!geo_colq, yr, subject_race, .drop = FALSE) %>% 
         spread(subject_race, n, fill = 0) %>% 
         filter_at(
           vars(race_names), 
           all_vars(. >= min_stops)
         ) %>% 
-        select(!!geo_colq, yr)
+        select(!!geo_colq, yr),
+      by = c(quo_name(geo_colq), "yr")
     )
   n_after <- nrow(p@data)
   
