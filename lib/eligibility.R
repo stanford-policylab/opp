@@ -1098,7 +1098,7 @@ remove_partial_years <- function(
     inner_join(
       date_ranges_represented_by_feat %>% 
         filter(
-          format(min_date,"%m-%d") <= max_start_day |
+          format(min_date,"%m-%d") <= max_start_day &
           format(max_date,"%m-%d") >= min_end_day 
         ),
       select(-date_range),
