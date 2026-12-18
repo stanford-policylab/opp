@@ -841,7 +841,6 @@ add_mj_calculated_features <- function(p) {
 
           # WA violations
           "drugs - misdemeanor",
-          "drugs paraphernalia - misdemeanor",
           sep = "|"
         )
       )
