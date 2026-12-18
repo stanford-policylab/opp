@@ -544,7 +544,7 @@ filter_to_discretionary_searches_if_search_basis <- function(p, threshold) {
 
   print(action)
 
-  if (!("search_basis") %in% colnames(tbl)) {
+  if (!("search_basis") %in% colnames(p@data)) {
     result <- str_c(
       "search basis not recorded; ",
       "assuming all searches are discretionary"
