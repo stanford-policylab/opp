@@ -15,7 +15,13 @@ prima_facie_stats <- function(use_cache = F) {
     }
   ) %>%
   bind_rows()
-  stop_data <- load("pfs_stop", use_cache)$data
+  # NOTE: keep only the columns used below, so the full table is freed before
+  # load("pfs_search") rebuilds every analysis sample
+  stop_data <- load("pfs_stop", use_cache)$data %>%
+    select(
+      state, city, date, time, subgeography, subject_race, subject_age,
+      subject_sex, search_conducted, contraband_found
+    )
   summary_table <- generate_summary_table(stop_data)
   search_data <- load("pfs_search", use_cache)$data
   
