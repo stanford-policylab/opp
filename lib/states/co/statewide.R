@@ -129,7 +129,9 @@ clean <- function(d, helpers) {
   # fields, >99.9% all stops in group have same value. 
   d$data %>%
     merge_rows(
-      officer_id,
+      # NOTE: officer_id (raw column 138, "ID") is one-to-one with
+      # TrafficStopID, so it identifies a stop record, not an officer, and is
+      # not used as a key; the officer is identified by name
       officer_first_name,
       officer_last_name,
       driver_first_name,
