@@ -5,8 +5,23 @@ source(here::here("lib", "utils.R"))
 
 prima_facie_stats <- function(use_cache = F) {
 
-  all_data <- opp_load_all_clean_data()
-  stop_data <- load("pfs_stop", use_cache)$data
+  # NOTE: counts() needs only state and city; binding every column of every
+  # location at once exhausts memory
+  all_data <- opp_apply(
+    function(state, city) {
+      opp_load_clean_data(state, city) %>%
+        mutate(state = state, city = city) %>%
+        select(state, city)
+    }
+  ) %>%
+  bind_rows()
+  # NOTE: keep only the columns used below, so the full table is freed before
+  # load("pfs_search") rebuilds every analysis sample
+  stop_data <- load("pfs_stop", use_cache)$data %>%
+    select(
+      state, city, date, time, subgeography, subject_race, subject_age,
+      subject_sex, search_conducted, contraband_found
+    )
   summary_table <- generate_summary_table(stop_data)
   search_data <- load("pfs_search", use_cache)$data
   

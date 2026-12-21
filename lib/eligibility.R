@@ -544,7 +544,7 @@ filter_to_discretionary_searches_if_search_basis <- function(p, threshold) {
 
   print(action)
 
-  if (!("search_basis") %in% colnames(tbl)) {
+  if (!("search_basis") %in% colnames(p@data)) {
     result <- str_c(
       "search basis not recorded; ",
       "assuming all searches are discretionary"
@@ -815,7 +815,7 @@ add_mj_calculated_features <- function(p) {
         state == "CO",
         as.Date("2012-12-10"),
         # NOTE: default for control and WA is WA's legalization date
-        as.Date("2012-12-09")
+        as.Date("2012-12-06")
       ),
       is_before_legalization = date < legalization_date,
       is_treatment_state = state %in% c("WA", "CO"),
@@ -841,7 +841,6 @@ add_mj_calculated_features <- function(p) {
 
           # WA violations
           "drugs - misdemeanor",
-          "drugs paraphernalia - misdemeanor",
           sep = "|"
         )
       )
@@ -978,6 +977,8 @@ filter_to_intertwilight_time_period <- function(p) {
   
   n_before <- nrow(p@data)
   p@data %<>%
+    # NOTE: the inter-twilight period differs by location and year
+    group_by(geography, intertwilight_yr = year(date)) %>%
     mutate(
       minute = time_to_minute(time),
       sunset_minute = time_to_minute(sunset),
@@ -985,6 +986,8 @@ filter_to_intertwilight_time_period <- function(p) {
       min_dusk_minute = min(dusk_minute),
       max_dusk_minute = max(dusk_minute)
     ) %>%
+    ungroup() %>%
+    select(-intertwilight_yr) %>%
     filter(
       # NOTE: filter to get only the intertwilight period
       minute >= min_dusk_minute,
@@ -1098,7 +1101,7 @@ remove_partial_years <- function(
     inner_join(
       date_ranges_represented_by_feat %>% 
         filter(
-          format(min_date,"%m-%d") <= max_start_day |
+          format(min_date,"%m-%d") <= max_start_day &
           format(max_date,"%m-%d") >= min_end_day 
         ),
       select(-date_range),
@@ -1140,34 +1143,36 @@ remove_location_yrs_with_too_few_stops_per_race <- function(p, geo, min_stops) {
     return(add_decision(p, action, reason, result))
   }
   
-  race_names <- p@data %>% 
-    select(subject_race) %>% 
-    distinct() %>% 
-    mutate(subject_race = as.character(subject_race)) %>% 
-    pull(subject_race)
+  # NOTE: every race in the analysis (the factor levels set by
+  # filter_to_races) needs min_stops, including races with no stops at all
+  race_names <- levels(p@data$subject_race)
   
   location_yrs_removed <- p@data %>% 
     mutate(yr = year(date)) %>% 
-    count(!!geo_colq, yr, subject_race) %>% 
+    count(!!geo_colq, yr, subject_race, .drop = FALSE) %>% 
     spread(subject_race, n, fill = 0) %>%
     filter_at(
       vars(race_names),
-      all_vars(. < min_stops)
+      any_vars(. < min_stops)
     )
   details = list(eliminated = location_yrs_removed)
   
   n_before <- nrow(p@data)
+  # NOTE: match on location and year explicitly; the DST branch has no yr
+  # column, so a natural join matched on location alone
   p@data %<>%
-    inner_join(
+    mutate(yr = year(date)) %>% 
+    semi_join(
       p@data %>% 
         mutate(yr = year(date)) %>% 
-        count(!!geo_colq, yr, subject_race) %>% 
+        count(!!geo_colq, yr, subject_race, .drop = FALSE) %>% 
         spread(subject_race, n, fill = 0) %>% 
         filter_at(
           vars(race_names), 
           all_vars(. >= min_stops)
         ) %>% 
-        select(!!geo_colq, yr)
+        select(!!geo_colq, yr),
+      by = c(quo_name(geo_colq), "yr")
     )
   n_after <- nrow(p@data)
   

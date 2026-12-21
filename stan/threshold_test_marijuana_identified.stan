@@ -70,7 +70,7 @@ transformed parameters {
   sigma_threshold = sigma_threshold_raw * prior_scaling_factor;
 
   for (i in 1:n_groups) {
-    threshold[i] = threshold_race[race[i]]
+    threshold[i] = threshold_race[i]
       + threshold_raw[i] * sigma_threshold 
       + legal[i] * threshold_legal_race[race[i]];
     // phi is the proportion of race x who evidence behavior
