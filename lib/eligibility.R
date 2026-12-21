@@ -977,6 +977,8 @@ filter_to_intertwilight_time_period <- function(p) {
   
   n_before <- nrow(p@data)
   p@data %<>%
+    # NOTE: the inter-twilight period differs by location and year
+    group_by(geography, intertwilight_yr = year(date)) %>%
     mutate(
       minute = time_to_minute(time),
       sunset_minute = time_to_minute(sunset),
@@ -984,6 +986,8 @@ filter_to_intertwilight_time_period <- function(p) {
       min_dusk_minute = min(dusk_minute),
       max_dusk_minute = max(dusk_minute)
     ) %>%
+    ungroup() %>%
+    select(-intertwilight_yr) %>%
     filter(
       # NOTE: filter to get only the intertwilight period
       minute >= min_dusk_minute,
