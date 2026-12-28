@@ -487,7 +487,7 @@ remove_anomalous_subgeographies <- function(p) {
 
   } else if (city == "Plano") {
 
-    p@data %<>% filter(is.na(subgeography) | subgeography != "999")
+    p@data %<>% filter(is.na(subgeography) | subgeography != "9999")
     result <- str_c(
       "filtered out sector '9999' since it appears to be ",
       "a data entry error"
