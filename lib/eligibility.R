@@ -464,14 +464,6 @@ remove_anomalous_subgeographies <- function(p) {
       "since they appear to be data entry errors"
     )
 
-  } else if (city == "Louisville") {
-
-    p@data %<>% filter(is.na(subgeography) | !str_detect(subgeography, "DIVISON"))
-    result <- str_c(
-      "filtered out division 'DIVISION' since it appears to be ",
-      "a data entry error"
-    )
-
   } else if (city == "Nashville") {
 
     p@data %<>% filter(is.na(subgeography) | subgeography != "U")
