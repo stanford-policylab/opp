@@ -381,9 +381,13 @@ create_null_rates_tbl <- function(null_rates_list) {
   if (length(null_rates_list) == 0) {
     tibble()
   } else {
-    tbl <- map_dfr(null_rates_list, ~.) %>%
-      mutate(col = names(null_rates_list)) %>%
-      select(col, null_rate_before, null_rate_after)
+    # NOTE: bind_rows treats a list of named vectors as columns in dplyr < 1.0
+    # and as rows in dplyr >= 1.0, so build the table explicitly
+    tbl <- tibble(
+      col = names(null_rates_list),
+      null_rate_before = unname(map_dbl(null_rates_list, "null_rate_before")),
+      null_rate_after = unname(map_dbl(null_rates_list, "null_rate_after"))
+    )
     mutate(
       tbl,
       null_rate_after_less_before = null_rate_after - null_rate_before
