@@ -466,7 +466,7 @@ remove_anomalous_subgeographies <- function(p) {
 
   } else if (city == "Louisville") {
 
-    p@data %<>% filter(!str_detect(subgeography, "DIVISON"))
+    p@data %<>% filter(is.na(subgeography) | !str_detect(subgeography, "DIVISON"))
     result <- str_c(
       "filtered out division 'DIVISION' since it appears to be ",
       "a data entry error"
@@ -474,12 +474,12 @@ remove_anomalous_subgeographies <- function(p) {
 
   } else if (city == "Nashville") {
 
-    p@data %<>% filter(subgeography != "U")
+    p@data %<>% filter(is.na(subgeography) | subgeography != "U")
     result <- "filtered out precinct 'U' (Unknown)"
 
   } else if (city == "Philadelphia") {
 
-    p@data %<>% filter(subgeography != "77")
+    p@data %<>% filter(is.na(subgeography) | subgeography != "77")
     result <- str_c(
       "filtered out district 77 because it's the airport and HQ and ",
       "has qualitatively different stops"
@@ -487,7 +487,7 @@ remove_anomalous_subgeographies <- function(p) {
 
   } else if (city == "Plano") {
 
-    p@data %<>% filter(subgeography != "999")
+    p@data %<>% filter(is.na(subgeography) | subgeography != "999")
     result <- str_c(
       "filtered out sector '9999' since it appears to be ",
       "a data entry error"
@@ -495,7 +495,7 @@ remove_anomalous_subgeographies <- function(p) {
 
   } else if (city == "San Diego") {
 
-    p@data %<>% filter(subgeography != "Unknown")
+    p@data %<>% filter(is.na(subgeography) | subgeography != "Unknown")
     result <- "filtered out service_area 'Unknown'"
   }
 
