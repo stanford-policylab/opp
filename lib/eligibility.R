@@ -834,8 +834,18 @@ add_mj_calculated_features <- function(p) {
         str_c(
           # NOTE: Details on Colorado's marijuana policies:
           # https://www.colorado.gov/pacific/marijuana/driving-and-traveling
-          # CO violations
+          # CO violations: every non-felony marijuana possession charge;
+          # the charge names and amounts changed with legalization
           "possession of 1 oz or less of marijuana",
+          "possession of 2 oz or less of marijuana",
+          "possession of not more than 2 oz of marijuana",
+          "possession of marijuana: more than 1 oz but less than 8 ozs",
+          "poss of 1 to 8 oz marijuana",
+          "driver possessed 1 oz or less of marijuana",
+          "driver possessed more than 1 oz",
+          "person possesses more than 2 ounces, but not more than 6 ounces",
+          "person possesses more than 6 ounces, but not more than 12 ounces",
+          "of marijuana by an underage person",
           # NOTE: these spike after legalization
           # "open marijuana container",
 
