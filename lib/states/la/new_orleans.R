@@ -68,10 +68,13 @@ clean <- function(d, helpers) {
           "consent form completed: yes",
           "consent given: yes",
           "consent to search: yes",
+          "legal basises: consent to search",
           sep = "|"
         )
       ),
-      "other" = str_detect(actions, "warrant|incident|inventory|vehicle"),
+      # NOTE: "vehicle" text (e.g. "search types: vehicle", "exit vehicle")
+      # says what was searched, not why, so it does not make a search "other"
+      "other" = str_detect(actions, "warrant|incident|inventory"),
       "probable cause" = search_conducted
     ),
     search_person = str_detect(actions, "driver|passenger|pedestrian"),

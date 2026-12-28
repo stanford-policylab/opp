@@ -191,11 +191,14 @@ opp_apply <- function(func, only = NULL) {
 
 opp_available <- function() {
   paths <- opp_data_paths()
-  tibble(
+  locations <- tibble(
     state = simple_map(paths, opp_extract_state_from_path),
     # NOTE: city could be 'statewide' too 
     city = simple_map(paths, opp_extract_city_from_path)
-  ) %>%
+  )
+  if (anyDuplicated(locations))
+    stop("More than one clean data file maps to the same state and city!")
+  locations %>%
   anti_join(
     opp_bad_data()
   )
@@ -392,7 +395,9 @@ opp_data_dir <- function(state, city = "statewide") {
 
 opp_data_paths <- function() {
   paths <- list.files(here::here("data"), ".*\\.rds$", recursive = T)
-  here::here("data", paths[str_detect(paths, "clean")])
+  # NOTE: only the canonical states/<state>/<city>/clean/<city>.rds counts;
+  # any other .rds under clean/ (e.g. a backup) would add a duplicate location
+  here::here("data", paths[str_detect(paths, "^states/[^/]+/([^/]+)/clean/\\1\\.rds$")])
 }
 
 

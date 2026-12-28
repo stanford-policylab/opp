@@ -136,7 +136,9 @@ clean <- function(d, helpers) {
       vehicle_registration_state = PlateState
     ) %>%
     merge_rows(
-      officer_id,
+      # NOTE: officer_id (raw column 138, "ID") is one-to-one with
+      # TrafficStopID, so it identifies a stop record, not an officer, and is
+      # not used as a key; the officer is identified by name
       officer_first_name,
       officer_last_name,
       subject_first_name,
@@ -163,7 +165,7 @@ clean <- function(d, helpers) {
       # NOTE: Timestamp contains fractional seconds, though the fractional part
       # is always 0. The seconds are also commonly 0, suggesting they are not
       # recorded consistently.
-      time = parse_time(str_sub(1, 8, IncidentTime), "%H:%M:%S"),
+      time = parse_time(str_sub(IncidentTime, 1, 8), "%H:%M:%S"),
       subject_dob = parse_date(DOB, "%Y-%m-%d"),
       subject_age = age_at_date(subject_dob, date),
       subject_race = fast_tr(raw_Ethnicity, tr_race),

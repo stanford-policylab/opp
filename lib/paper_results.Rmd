@@ -131,12 +131,12 @@ d %>%
   geom_vline(xintercept = 0, linetype = "dotted") +
   geom_ribbon(
     data = filter(d, is_dark),
-    aes(ymin = avg_p_minority - se, ymax = avg_p_minority + se),
+    aes(ymin = avg_p_minority - 1.96*se, ymax = avg_p_minority + 1.96*se),
     alpha=0.3
   ) +
   geom_ribbon(
     data = filter(d, !is_dark),
-    aes(ymin = avg_p_minority - se, ymax = avg_p_minority + se),
+    aes(ymin = avg_p_minority - 1.96*se, ymax = avg_p_minority + 1.96*se),
     alpha=0.3
   ) +
   scale_x_continuous(

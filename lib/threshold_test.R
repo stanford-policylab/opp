@@ -255,12 +255,13 @@ format_summary_stats <- function(
       # extracts a single value
       unique() 
   
-  avg_diffs <- 
-    avg_thresh[-majority_idx,] -
-    matrix(
-      rep(avg_thresh[majority_idx,], nrow(avg_thresh) - 1),
-      nrow = nrow(avg_thresh) - 1
-    ) 
+  # NOTE: subtract the majority threshold from the same posterior draw
+  avg_diffs <- sweep(
+    avg_thresh[-majority_idx, , drop = FALSE],
+    2,
+    avg_thresh[majority_idx, ],
+    "-"
+  )
   
   tibble(
     # TODO(amyshoe): make this less dependent on previous operations;
