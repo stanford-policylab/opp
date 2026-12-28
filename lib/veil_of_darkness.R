@@ -112,7 +112,7 @@ vod_coef <- function(
       train_vod_model(
         tbl,
         !!control_colq,
-        spline_degree = degree,
+        degree = degree,
         interact_time_location = interact_time_location
       )
   }
