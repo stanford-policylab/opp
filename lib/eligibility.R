@@ -212,6 +212,13 @@ keep_only_highway_patrol_if_state <- function(p) {
     if (n_before - n_after > 0)
       result <- "rows removed"
   }
+  # NOTE: SC identifies departments by department_id only; SCHP is the highway patrol
+  if (is_state & p@data$state[[1]] == "SC" & "department_id" %in% colnames(p@data)) {
+    n_before <- nrow(p@data)
+    p@data %<>% filter(department_id == "SCHP")
+    if (n_before - nrow(p@data) > 0)
+      result <- "rows removed"
+  }
 
   add_decision(p, action, reason, result)
 }
