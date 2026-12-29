@@ -900,6 +900,15 @@ add_center_lat_lng <- function(p) {
   city <- p@data$city[[1]]
   state <- p@data$state[[1]]
 
+  # NOTE: process county names as geoCounty is processed below, i.e.
+  # "St. Johns" is "St Johns" and McHenry is Mchenry
+  if (city == "Statewide")
+    p@data %<>% mutate(geography_key = str_c(
+      str_replace_all(str_to_title(county_name), "\\.", ""), state, sep = ", "
+    ))
+  else
+    p@data %<>% mutate(geography_key = geography)
+
   p@data %<>%
     left_join(
       if (city != "Statewide") {
@@ -927,8 +936,9 @@ add_center_lat_lng <- function(p) {
           sep = ", "
         )
       },
-      by = "geography"
-    )
+      by = c("geography_key" = "geography")
+    ) %>%
+    select(-geography_key)
   
   # NOTE: null rate for center_lat and center_lng will be identical
   result <- sprintf("added lat/lng (%s null)", null_rate(p@data$center_lat))
