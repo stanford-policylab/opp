@@ -675,7 +675,17 @@ remove_locations_with_unreliable_contraband_data <- function(p) {
       TRUE ~ "no change"
     )
   }
-  
+
+  # NOTE: Plano's raw contraband fields are missing for 78% of searches, and
+  # those searches are coded as contraband_found = FALSE
+  if (city == "Plano" & state == "TX") {
+    p@data %<>% slice(0)
+    result <- str_c(
+      "eliminated because contraband is not recorded for most searches, ",
+      "which are coded as no contraband found"
+    )
+  }
+
   add_decision(p, action, reason, result)
 }
 
