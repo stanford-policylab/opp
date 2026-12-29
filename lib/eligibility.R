@@ -212,6 +212,13 @@ keep_only_highway_patrol_if_state <- function(p) {
     if (n_before - n_after > 0)
       result <- "rows removed"
   }
+  # NOTE: SC identifies departments by department_id only; SCHP is the highway patrol
+  if (is_state & p@data$state[[1]] == "SC" & "department_id" %in% colnames(p@data)) {
+    n_before <- nrow(p@data)
+    p@data %<>% filter(department_id == "SCHP")
+    if (n_before - nrow(p@data) > 0)
+      result <- "rows removed"
+  }
 
   add_decision(p, action, reason, result)
 }
@@ -464,22 +471,14 @@ remove_anomalous_subgeographies <- function(p) {
       "since they appear to be data entry errors"
     )
 
-  } else if (city == "Louisville") {
-
-    p@data %<>% filter(!str_detect(subgeography, "DIVISON"))
-    result <- str_c(
-      "filtered out division 'DIVISION' since it appears to be ",
-      "a data entry error"
-    )
-
   } else if (city == "Nashville") {
 
-    p@data %<>% filter(subgeography != "U")
+    p@data %<>% filter(is.na(subgeography) | subgeography != "U")
     result <- "filtered out precinct 'U' (Unknown)"
 
   } else if (city == "Philadelphia") {
 
-    p@data %<>% filter(subgeography != "77")
+    p@data %<>% filter(is.na(subgeography) | subgeography != "77")
     result <- str_c(
       "filtered out district 77 because it's the airport and HQ and ",
       "has qualitatively different stops"
@@ -487,7 +486,7 @@ remove_anomalous_subgeographies <- function(p) {
 
   } else if (city == "Plano") {
 
-    p@data %<>% filter(subgeography != "999")
+    p@data %<>% filter(is.na(subgeography) | subgeography != "9999")
     result <- str_c(
       "filtered out sector '9999' since it appears to be ",
       "a data entry error"
@@ -495,7 +494,7 @@ remove_anomalous_subgeographies <- function(p) {
 
   } else if (city == "San Diego") {
 
-    p@data %<>% filter(subgeography != "Unknown")
+    p@data %<>% filter(is.na(subgeography) | subgeography != "Unknown")
     result <- "filtered out service_area 'Unknown'"
   }
 
@@ -676,7 +675,17 @@ remove_locations_with_unreliable_contraband_data <- function(p) {
       TRUE ~ "no change"
     )
   }
-  
+
+  # NOTE: Plano's raw contraband fields are missing for 78% of searches, and
+  # those searches are coded as contraband_found = FALSE
+  if (city == "Plano" & state == "TX") {
+    p@data %<>% slice(0)
+    result <- str_c(
+      "eliminated because contraband is not recorded for most searches, ",
+      "which are coded as no contraband found"
+    )
+  }
+
   add_decision(p, action, reason, result)
 }
 
@@ -834,8 +843,18 @@ add_mj_calculated_features <- function(p) {
         str_c(
           # NOTE: Details on Colorado's marijuana policies:
           # https://www.colorado.gov/pacific/marijuana/driving-and-traveling
-          # CO violations
+          # CO violations: every non-felony marijuana possession charge;
+          # the charge names and amounts changed with legalization
           "possession of 1 oz or less of marijuana",
+          "possession of 2 oz or less of marijuana",
+          "possession of not more than 2 oz of marijuana",
+          "possession of marijuana: more than 1 oz but less than 8 ozs",
+          "poss of 1 to 8 oz marijuana",
+          "driver possessed 1 oz or less of marijuana",
+          "driver possessed more than 1 oz",
+          "person possesses more than 2 ounces, but not more than 6 ounces",
+          "person possesses more than 6 ounces, but not more than 12 ounces",
+          "of marijuana by an underage person",
           # NOTE: these spike after legalization
           # "open marijuana container",
 
@@ -898,6 +917,15 @@ add_center_lat_lng <- function(p) {
   city <- p@data$city[[1]]
   state <- p@data$state[[1]]
 
+  # NOTE: process county names as geoCounty is processed below, i.e.
+  # "St. Johns" is "St Johns" and McHenry is Mchenry
+  if (city == "Statewide")
+    p@data %<>% mutate(geography_key = str_c(
+      str_replace_all(str_to_title(county_name), "\\.", ""), state, sep = ", "
+    ))
+  else
+    p@data %<>% mutate(geography_key = geography)
+
   p@data %<>%
     left_join(
       if (city != "Statewide") {
@@ -925,8 +953,9 @@ add_center_lat_lng <- function(p) {
           sep = ", "
         )
       },
-      by = "geography"
-    )
+      by = c("geography_key" = "geography")
+    ) %>%
+    select(-geography_key)
   
   # NOTE: null rate for center_lat and center_lng will be identical
   result <- sprintf("added lat/lng (%s null)", null_rate(p@data$center_lat))
